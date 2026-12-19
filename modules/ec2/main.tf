@@ -1,19 +1,6 @@
-data "aws_ami" "amazon_linux" {
-  most_recent = true
-  owners      = ["amazon"]
 
-  filter {
-    name   = "name"
-    values = ["al2023-ami-2023.*-x86_64"]
-  }
-
-  filter {
-    name   = "virtualization-type"
-    values = ["hvm"]
-  }
-}
 resource "aws_instance" "web" {
-  ami                    = data.aws_ami.amazon_linux.id
+  ami                    = "ami-0289fb51d2622c012"
   instance_type          = "t3.micro"
   subnet_id              = var.subnet_id
   vpc_security_group_ids = [var.security_group_id]
@@ -47,4 +34,7 @@ resource "aws_instance" "web" {
     ManagedBy = "Terraform"
   }
 
+  lifecycle {
+    prevent_destroy = true
+  }
 }
