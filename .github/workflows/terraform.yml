@@ -11,6 +11,12 @@ on:
       - main
 
   workflow_dispatch:
+    inputs:
+      execute_apply:
+        description: "Enable this only when you intentionally want to deploy infrastructure"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +24,6 @@ permissions:
 jobs:
 
   terraform-plan:
-
     name: Terraform Validation and Plan
     runs-on: ubuntu-latest
 
@@ -27,7 +32,6 @@ jobs:
       id-token: write
 
     steps:
-
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -74,7 +78,6 @@ jobs:
           retention-days: 1
 
   terraform-apply:
-
     name: Approved Production Terraform Apply
     runs-on: ubuntu-latest
 
@@ -94,7 +97,6 @@ jobs:
       id-token: write
 
     steps:
-
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -109,7 +111,7 @@ jobs:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
           aws-region: ap-south-1
 
-      - name: Verify AWS Identity
+      - name: Verify Apply Role Identity
         run: aws sts get-caller-identity
 
       - name: Terraform Init
@@ -121,5 +123,16 @@ jobs:
           name: terraform-production-plan
           path: .
 
+      - name: Inspect Terraform Plan
+        run: terraform show -no-color tfplan
+
       - name: Terraform Apply
+        if: inputs.execute_apply == true
         run: terraform apply -input=false -no-color tfplan
+
+      - name: Apply Skipped - Safety Mode
+        if: inputs.execute_apply == false
+        run: |
+          echo "SAFE MODE ENABLED"
+          echo "Apply role authentication and Terraform plan inspection completed."
+          echo "No infrastructure changes were applied."
