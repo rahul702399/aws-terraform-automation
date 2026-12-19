@@ -1,4 +1,5 @@
-name: Terraform CI Validation
+
+name: Terraform CI with AWS OIDC
 
 on:
   push:
@@ -10,10 +11,11 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   terraform:
-    name: Terraform Validation
+    name: Terraform Validation and AWS Authentication
     runs-on: ubuntu-latest
 
     steps:
@@ -28,11 +30,22 @@ jobs:
       - name: Terraform Version
         run: terraform version
 
-      - name: Terraform Format Check
+      - name: Terraform Format
         run: terraform fmt -check -recursive
 
-      - name: Terraform Initialization
+      - name: Terraform Init
         run: terraform init -backend=false -input=false
 
-      - name: Terraform Validation
+      - name: Terraform Validate
         run: terraform validate
+
+      - name: Configure AWS Credentials with OIDC
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::629068384229:role/GitHubActions-Terraform-Role
+          aws-region: ap-south-1
+
+      - name: Verify AWS Identity
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: aws sts get-caller-identity
