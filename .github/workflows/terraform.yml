@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       execute_apply:
-        description: "Enable this only when you intentionally want to deploy infrastructure"
+        description: "Enable only when you intentionally want to deploy infrastructure"
         required: true
         type: boolean
         default: false
@@ -24,7 +24,7 @@ permissions:
 jobs:
 
   terraform-plan:
-    name: Terraform Validation and Plan
+    name: Terraform Validation, Security Scan and Plan
     runs-on: ubuntu-latest
 
     permissions:
@@ -42,6 +42,13 @@ jobs:
 
       - name: Terraform Format Check
         run: terraform fmt -check -recursive
+
+      - name: Terraform Security Scan
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+          soft_fail: true
 
       - name: Configure AWS Credentials using Plan Role
         if: github.event_name != 'pull_request'
@@ -134,5 +141,6 @@ jobs:
         if: inputs.execute_apply == false
         run: |
           echo "SAFE MODE ENABLED"
-          echo "Apply role authentication and Terraform plan inspection completed."
+          echo "Apply role authentication successful."
+          echo "Terraform plan inspection completed."
           echo "No infrastructure changes were applied."
