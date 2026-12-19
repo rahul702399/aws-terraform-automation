@@ -26,7 +26,14 @@ jobs:
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.17.3
-
+      
+      - name: Debug GitHub Repository Context
+        if: github.event_name == 'push'
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF"
+          echo "Event: $GITHUB_EVENT_NAME"
+      
       - name: Configure AWS Credentials using OIDC
         if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v4
