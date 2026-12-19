@@ -29,12 +29,6 @@ jobs:
       - name: Terraform Format Check
         run: terraform fmt -check -recursive
 
-      - name: Terraform Init
-        run: terraform init -backend=false -input=false
-
-      - name: Terraform Validate
-        run: terraform validate
-
       - name: Configure AWS Credentials using OIDC
         if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v4
@@ -46,6 +40,17 @@ jobs:
         if: github.event_name == 'push'
         run: aws sts get-caller-identity
 
+      - name: Terraform Init (remote state)
+        if: github.event_name == 'push'
+        run: terraform init -input=false
+
+      - name: Terraform Init (no backend, pull requests)
+        if: github.event_name == 'pull_request'
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
       - name: Terraform Plan
         if: github.event_name == 'push'
-        run: terraform plan -input=false -no-color -out=tfplan
+        run: terraform plan -input=false -no-color
